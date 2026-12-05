@@ -3,39 +3,64 @@ package org.telegram.messenger;
 import android.content.Context;
 import android.content.SharedPreferences;
 
-public class NerzConfig {
-    private static final SharedPreferences prefs = ApplicationLoader.applicationContext.getSharedPreferences("nerzconfig", Context.MODE_PRIVATE);
+/**
+ * Stores Nerzgram preferences. SharedPreferences are obtained lazily so loading this class
+ * before ApplicationLoader has initialized its context cannot crash application startup.
+ */
+public final class NerzConfig {
+    private static final String PREFERENCES_NAME = "nerzconfig";
+    private static volatile SharedPreferences prefs;
 
-    // Режим призрака (Тотальная невидимка)
-    public static boolean ghostMode = prefs.getBoolean("ghostMode", true);
-    public static boolean hideOnline = prefs.getBoolean("hideOnline", true);
-    public static boolean hideReadMessages = prefs.getBoolean("hideReadMessages", true);
-    public static boolean hideStoryViews = prefs.getBoolean("hideStoryViews", true);
-    public static boolean hideChannelViews = prefs.getBoolean("hideChannelViews", true);
-    public static boolean hideTyping = prefs.getBoolean("hideTyping", true);
+    public static volatile boolean ghostMode = true;
+    public static volatile boolean hideOnline = true;
+    public static volatile boolean hideReadMessages = true;
+    public static volatile boolean hideStoryViews = true;
+    public static volatile boolean hideChannelViews = true;
+    public static volatile boolean hideTyping = true;
+    public static volatile boolean bulldozerEnabled = true;
+    public static volatile boolean profileBlurAvatar = true;
+    public static volatile boolean profileCustomBadge = true;
 
-    // Бульдозер (Массовое удаление своих сообщений)
-    public static boolean bulldozerEnabled = prefs.getBoolean("bulldozerEnabled", true);
+    private NerzConfig() {
+    }
 
-    // Кастомный профиль (Вариант Б)
-    public static boolean profileBlurAvatar = prefs.getBoolean("profileBlurAvatar", true);
-    public static boolean profileCustomBadge = prefs.getBoolean("profileCustomBadge", true);
+    private static SharedPreferences getPreferences() {
+        SharedPreferences localPrefs = prefs;
+        if (localPrefs == null) {
+            synchronized (NerzConfig.class) {
+                localPrefs = prefs;
+                if (localPrefs == null) {
+                    Context context = ApplicationLoader.applicationContext;
+                    if (context == null) {
+                        throw new IllegalStateException("Application context is not initialized");
+                    }
+                    localPrefs = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE);
+                    prefs = localPrefs;
+                }
+            }
+        }
+        return localPrefs;
+    }
 
     public static void toggle(String key, boolean value) {
-        prefs.edit().putBoolean(key, value).apply();
+        getPreferences().edit().putBoolean(key, value).apply();
         reload();
     }
 
     public static void reload() {
-        ghostMode = prefs.getBoolean("ghostMode", true);
-        hideOnline = prefs.getBoolean("hideOnline", true);
-        hideReadMessages = prefs.getBoolean("hideReadMessages", true);
-        hideStoryViews = prefs.getBoolean("hideStoryViews", true);
-        hideChannelViews = prefs.getBoolean("hideChannelViews", true);
-        hideTyping = prefs.getBoolean("hideTyping", true);
-        bulldozerEnabled = prefs.getBoolean("bulldozerEnabled", true);
-        profileBlurAvatar = prefs.getBoolean("profileBlurAvatar", true);
-        profileCustomBadge = prefs.getBoolean("profileCustomBadge", true);
+        Context context = ApplicationLoader.applicationContext;
+        if (context == null) {
+            return;
+        }
+        SharedPreferences preferences = getPreferences();
+        ghostMode = preferences.getBoolean("ghostMode", true);
+        hideOnline = preferences.getBoolean("hideOnline", true);
+        hideReadMessages = preferences.getBoolean("hideReadMessages", true);
+        hideStoryViews = preferences.getBoolean("hideStoryViews", true);
+        hideChannelViews = preferences.getBoolean("hideChannelViews", true);
+        hideTyping = preferences.getBoolean("hideTyping", true);
+        bulldozerEnabled = preferences.getBoolean("bulldozerEnabled", true);
+        profileBlurAvatar = preferences.getBoolean("profileBlurAvatar", true);
+        profileCustomBadge = preferences.getBoolean("profileCustomBadge", true);
     }
 }
-
